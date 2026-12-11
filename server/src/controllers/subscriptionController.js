@@ -4,6 +4,18 @@ import { startOfUtcDay, addDays, nextRenewalDate } from '../utils/billing.js';
 
 const EDITABLE_FIELDS = ['name', 'category', 'cost', 'billingCycle', 'nextRenewal', 'status', 'notes'];
 const DUE_SOON_DAYS = 7;
+const SORTS = ['nextRenewal', 'cost', 'name'];
+
+// Converts every billing cycle to a monthly cost so they can be compared and added together.
+const MONTHLY_COST = {
+  $switch: {
+    branches: [
+      { case: { $eq: ['$billingCycle', 'weekly'] }, then: { $divide: [{ $multiply: ['$cost', 52] }, 12] } },
+      { case: { $eq: ['$billingCycle', 'yearly'] }, then: { $divide: ['$cost', 12] } },
+    ],
+    default: '$cost',
+  },
+};
 
 // Only copies known fields, so clients cannot set _id, createdAt, etc.
 function pickEditable(body = {}) {
@@ -22,8 +34,25 @@ async function findOrFail(id) {
   return subscription;
 }
 
+function findSorted(filter, sort) {
+  if (sort === 'cost') {
+    // The monthly cost is not stored, so it is worked out for sorting and then removed.
+    return Subscription.aggregate([
+      { $match: filter },
+      { $addFields: { monthlyCost: MONTHLY_COST } },
+      { $sort: { monthlyCost: -1, name: 1 } },
+      { $project: { monthlyCost: 0 } },
+    ]);
+  }
+  if (sort === 'name') {
+    // Strength 2 compares letters without regard to case.
+    return Subscription.find(filter).sort({ name: 1, nextRenewal: 1 }).collation({ locale: 'en', strength: 2 });
+  }
+  return Subscription.find(filter).sort({ nextRenewal: 1, name: 1 });
+}
+
 export async function listSubscriptions(req, res) {
-  const { search, category, status } = req.query;
+  const { search, category, status, sort = 'nextRenewal' } = req.query;
   const filter = {};
 
   if (search) filter.name = { $regex: escapeRegex(String(search).trim()), $options: 'i' };
@@ -35,8 +64,9 @@ export async function listSubscriptions(req, res) {
     if (!STATUSES.includes(status)) throw new HttpError(400, 'Unknown status');
     filter.status = status;
   }
+  if (!SORTS.includes(sort)) throw new HttpError(400, 'Unknown sort');
 
-  res.json(await Subscription.find(filter).sort({ nextRenewal: 1, name: 1 }));
+  res.json(await findSorted(filter, sort));
 }
 
 export async function getSubscription(req, res) {
@@ -72,22 +102,12 @@ export async function renewSubscription(req, res) {
 }
 
 export async function getSummary(req, res) {
-  // Convert every billing cycle to a monthly cost so they can be added together.
-  const monthlyCost = {
-    $switch: {
-      branches: [
-        { case: { $eq: ['$billingCycle', 'weekly'] }, then: { $divide: [{ $multiply: ['$cost', 52] }, 12] } },
-        { case: { $eq: ['$billingCycle', 'yearly'] }, then: { $divide: ['$cost', 12] } },
-      ],
-      default: '$cost',
-    },
-  };
   const dueBefore = addDays(startOfUtcDay(), DUE_SOON_DAYS + 1);
 
   const [byCategory, dueSoon] = await Promise.all([
     Subscription.aggregate([
       { $match: { status: 'active' } },
-      { $group: { _id: '$category', monthlyCost: { $sum: monthlyCost }, count: { $sum: 1 } } },
+      { $group: { _id: '$category', monthlyCost: { $sum: MONTHLY_COST }, count: { $sum: 1 } } },
       { $sort: { monthlyCost: -1 } },
       { $project: { _id: 0, category: '$_id', monthlyCost: 1, count: 1 } },
     ]),

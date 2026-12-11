@@ -14,6 +14,7 @@ SubTrack is a small MERN app for keeping track of subscriptions. It shows what y
 - A list of renewals due within 7 days, including overdue ones
 - "Mark renewed" moves the date forward by one billing cycle
 - Search by name, and filter by category or status
+- Sort by next renewal, monthly cost or name
 - Validation in the form and again on the server, with an error next to each field
 - Loading, empty and "server unavailable" states
 
@@ -94,7 +95,7 @@ Base path: `/api/subscriptions`
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/` | List. Optional `search`, `category` and `status` query parameters |
+| GET | `/` | List. Optional `search`, `category`, `status` and `sort` query parameters. `sort` is `nextRenewal` (default), `cost` (monthly equivalent, highest first) or `name` (ignores case) |
 | GET | `/summary` | Totals, category split and renewals due soon |
 | GET | `/:id` | Get one |
 | POST | `/` | Create |

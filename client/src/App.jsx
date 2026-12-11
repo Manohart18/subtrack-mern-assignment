@@ -5,7 +5,7 @@ import SubscriptionForm from './components/SubscriptionForm.jsx';
 import SubscriptionTable from './components/SubscriptionTable.jsx';
 import Summary from './components/Summary.jsx';
 
-const NO_FILTERS = { search: '', category: '', status: '' };
+const NO_FILTERS = { search: '', category: '', status: '', sort: '' }; // an empty sort means the API default
 const SEARCH_DELAY_MS = 250;
 
 export default function App() {
@@ -64,7 +64,7 @@ export default function App() {
     }
   }
 
-  const hasFilters = Object.values(filters).some(Boolean);
+  const hasFilters = [filters.search, filters.category, filters.status].some(Boolean);
 
   return (
     <main>

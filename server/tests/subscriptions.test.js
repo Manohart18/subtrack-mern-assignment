@@ -102,6 +102,46 @@ describe('list', () => {
   test('rejects an unknown filter value', async () => {
     expect((await request(app).get(BASE).query({ status: 'paused' })).status).toBe(400);
   });
+
+  test('accepts nextRenewal, the default sort', async () => {
+    expect(await names({ sort: 'nextRenewal' })).toEqual(['Gym', 'C++ course', 'Netflix']);
+  });
+
+  test('sorts a filtered list', async () => {
+    expect(await names({ status: 'active', sort: 'name' })).toEqual(['C++ course', 'Netflix']);
+  });
+
+  test.each(['price', '', 'Name'])('rejects sort = %p', async (sort) => {
+    const res = await request(app).get(BASE).query({ sort });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Unknown sort');
+  });
+
+  test('rejects a repeated sort parameter', async () => {
+    expect((await request(app).get(`${BASE}?sort=cost&sort=name`)).status).toBe(400);
+  });
+});
+
+describe('sort', () => {
+  const list = (sort) => request(app).get(BASE).query({ sort });
+
+  test('orders by monthly equivalent cost, highest first', async () => {
+    // Monthly equivalents: 300, 433.33 and 400, so the billed cost alone would give a different order.
+    await Subscription.create([
+      valid({ name: 'yearly', cost: 3600, billingCycle: 'yearly' }),
+      valid({ name: 'weekly', cost: 100, billingCycle: 'weekly' }),
+      valid({ name: 'monthly', cost: 400 }),
+    ]);
+    const res = await list('cost');
+    expect(res.body.map((s) => s.name)).toEqual(['weekly', 'monthly', 'yearly']);
+    expect(res.body[0]).not.toHaveProperty('monthlyCost');
+    expect(res.body[0]).toHaveProperty('_id');
+  });
+
+  test('orders by name, ignoring case', async () => {
+    await Subscription.create(['cherry', 'Banana', 'apple'].map((name) => valid({ name })));
+    expect((await list('name')).body.map((s) => s.name)).toEqual(['apple', 'Banana', 'cherry']);
+  });
 });
 
 describe('single subscription', () => {

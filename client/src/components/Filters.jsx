@@ -28,6 +28,11 @@ export default function Filters({ filters, onChange }) {
           </option>
         ))}
       </select>
+      <select name="sort" aria-label="Sort by" value={filters.sort} onChange={handleChange}>
+        <option value="">Sort by next renewal</option>
+        <option value="cost">Sort by monthly cost</option>
+        <option value="name">Sort by name</option>
+      </select>
     </div>
   );
 }

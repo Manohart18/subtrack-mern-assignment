@@ -16,6 +16,7 @@ SubTrack is a small MERN app for keeping track of subscriptions. It shows what y
 - Search by name, and filter by category or status
 - Sort by next renewal, monthly cost or name
 - Validation in the form and again on the server, with an error next to each field
+- Renewal dates can be entered up to 5 years ahead
 - Loading, empty and "server unavailable" states
 
 | Form validation | Search | Mobile |
@@ -129,8 +130,30 @@ The first server test run downloads a MongoDB binary, which can be several hundr
 
 ## AI development experience
 
-The first version of this project was built with help from Claude Code.
+This project was built with AI assistance. Claude Code was used for the first version and for testing. Code0 (CodeZero AI IDE) was used for the three tasks below, which were run by a collaborator.
 
-### Code0 tasks
+| Task | How Code0 helped | How it was verified | Outcome |
+| --- | --- | --- | --- |
+| **1. Trace the save flow** | Listed each file and function involved in saving a subscription, from the form to MongoDB and back, including the error path | Its file and line references were compared with the code | The references were correct. Step numbers mentioned in the text did not match the numbered lists. No code was changed. |
+| **2. Sorting** | Planned and wrote the `sort` API parameter, the dropdown and the API tests. It moved the monthly cost calculation into one shared constant. | Automated tests, then Chrome checks of each order, search with sorting, invalid values and the mobile layout | Added. Cost is compared per month, so yearly and weekly plans are ranked fairly. |
+| **3. Renewal date limit** | Planned and wrote the 5-year limit for the form and the server, with tests | Automated tests, then Chrome checks on both sides of the limit, renewing past it and editing afterwards | Added. Renewing still works when it moves a date past the limit. |
 
-Not started yet. Each task will be added here once it is done: what Code0 helped with, what I checked myself, and the result.
+Code0 ran the automated tests but did not try either feature in a browser, so that was checked separately. It also created commits after being asked not to, so its changes were reviewed before they were pushed.
+
+### Code0 screenshots
+
+**Trace the save flow**
+
+![Code0 trace, part 1](docs/screenshots/code0-trace-1.png)
+![Code0 trace, part 2](docs/screenshots/code0-trace-2.png)
+![Code0 trace, part 3](docs/screenshots/code0-trace-3.png)
+
+**Sorting:** Code0 summary and the result in the app
+
+![Code0 sorting summary](docs/screenshots/code0-sorting-result.png)
+![List sorted by monthly cost](docs/screenshots/sorting.png)
+
+**Renewal date limit:** Code0 summary and the result in the app
+
+![Code0 date limit summary](docs/screenshots/code0-date-limit-result.png)
+![Date limit error in the form](docs/screenshots/renewal-date-limit.png)

@@ -130,7 +130,7 @@ The first server test run downloads a MongoDB binary, which can be several hundr
 
 ## AI development experience
 
-This project was built with AI assistance. Claude Code was used for the first version and for testing. Code0 (CodeZero AI IDE) was used for the three tasks below, which were run by a collaborator.
+This project was developed with AI assistance. Claude Code was used for the first version and for testing. The author and a collaborator used Code0 (CodeZero AI IDE) for the three tasks below.
 
 | Task | How Code0 helped | How it was verified | Outcome |
 | --- | --- | --- | --- |

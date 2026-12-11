@@ -97,6 +97,7 @@ export async function renewSubscription(req, res) {
     throw new HttpError(409, 'Only active subscriptions can be renewed');
   }
   subscription.nextRenewal = nextRenewalDate(subscription.nextRenewal, subscription.billingCycle);
+  subscription.$locals.renewing = true; // a renewal may go past the limit on entered dates
   await subscription.save();
   res.json(subscription);
 }

@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../src/app.js';
 import { Subscription } from '../src/models/Subscription.js';
-import { startOfUtcDay, addDays } from '../src/utils/billing.js';
+import { startOfUtcDay, addDays, latestRenewalDate } from '../src/utils/billing.js';
 
 const BASE = '/api/subscriptions';
 const inDays = (days) => addDays(startOfUtcDay(), days);
@@ -71,6 +71,51 @@ describe('create', () => {
   test('ignores fields the client may not set', async () => {
     const res = await request(app).post(BASE).send(valid({ createdAt: '2000-01-01' }));
     expect(res.body.createdAt).not.toMatch(/^2000/);
+  });
+});
+
+describe('renewal date limit', () => {
+  const message = 'Next renewal date must be within the next 5 years';
+  const inside = () => latestRenewalDate();
+  const outside = () => addDays(latestRenewalDate(), 1);
+  // Skips validation, to set up a date that renewals have already pushed past the limit.
+  const createPastLimit = async () => {
+    const subscription = new Subscription(valid({ nextRenewal: outside() }));
+    await subscription.save({ validateBeforeSave: false });
+    return subscription;
+  };
+
+  test('accepts a date exactly 5 years ahead', async () => {
+    const res = await request(app).post(BASE).send(valid({ nextRenewal: inside() }));
+    expect(res.status).toBe(201);
+  });
+
+  test('rejects a date one day further', async () => {
+    const res = await request(app).post(BASE).send(valid({ nextRenewal: outside() }));
+    expect(res.status).toBe(400);
+    expect(res.body.errors.nextRenewal).toBe(message);
+    expect(await Subscription.countDocuments()).toBe(0);
+  });
+
+  test('rejects an update past the limit', async () => {
+    const { id } = await Subscription.create(valid());
+    const res = await request(app).patch(`${BASE}/${id}`).send({ nextRenewal: outside() });
+    expect(res.status).toBe(400);
+    expect(res.body.errors.nextRenewal).toBe(message);
+  });
+
+  test('still renews when that goes past the limit', async () => {
+    const { id } = await Subscription.create(valid({ nextRenewal: inside() }));
+    const res = await request(app).post(`${BASE}/${id}/renew`);
+    expect(res.status).toBe(200);
+    expect(new Date(res.body.nextRenewal) > latestRenewalDate()).toBe(true);
+  });
+
+  test('allows other edits when the saved date is past the limit', async () => {
+    const { id, nextRenewal } = await createPastLimit();
+    const res = await request(app).patch(`${BASE}/${id}`).send({ name: 'Renamed', nextRenewal });
+    expect(res.status).toBe(200);
+    expect(res.body.name).toBe('Renamed');
   });
 });
 

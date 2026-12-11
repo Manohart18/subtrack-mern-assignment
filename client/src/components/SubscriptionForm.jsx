@@ -65,7 +65,7 @@ export default function SubscriptionForm({ subscription, onSave, onClose }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    const found = validateSubscription(values);
+    const found = validateSubscription(values, subscription?.nextRenewal.slice(0, 10));
     setErrors(found);
     setFormError('');
     if (Object.keys(found).length > 0) return;

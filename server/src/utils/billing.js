@@ -1,5 +1,6 @@
 export const BILLING_CYCLES = ['weekly', 'monthly', 'yearly'];
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_YEARS_AHEAD = 5;
 
 // All renewal dates are stored and compared as UTC midnight.
 export function startOfUtcDay(date = new Date()) {
@@ -8,6 +9,11 @@ export function startOfUtcDay(date = new Date()) {
 
 export function addDays(date, days) {
   return new Date(date.getTime() + days * DAY_MS);
+}
+
+// The furthest ahead a renewal date may be entered.
+export function latestRenewalDate(now = new Date()) {
+  return new Date(Date.UTC(now.getUTCFullYear() + MAX_YEARS_AHEAD, now.getUTCMonth(), now.getUTCDate()));
 }
 
 // Adds months but clamps to the last day, so 31 Jan + 1 month is 28/29 Feb, not 3 Mar.

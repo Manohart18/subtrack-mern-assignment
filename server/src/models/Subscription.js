@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { BILLING_CYCLES } from '../utils/billing.js';
+import { BILLING_CYCLES, latestRenewalDate } from '../utils/billing.js';
 
 export const CATEGORIES = ['Entertainment', 'Software', 'Utilities', 'Education', 'Health', 'Other'];
 export const STATUSES = ['active', 'cancelled'];
@@ -31,6 +31,13 @@ const subscriptionSchema = new mongoose.Schema(
     nextRenewal: {
       type: Date,
       required: [true, 'Next renewal date is required'],
+      validate: {
+        // Only checks a date someone entered: unchanged dates and renewals are allowed past the limit.
+        validator(date) {
+          return !this.isModified('nextRenewal') || this.$locals.renewing || date <= latestRenewalDate();
+        },
+        message: 'Next renewal date must be within the next 5 years',
+      },
     },
     status: {
       type: String,

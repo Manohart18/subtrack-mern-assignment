@@ -28,3 +28,18 @@ test('validateSubscription reports empty and invalid fields', () => {
   expect(validateSubscription({ name: 'A', cost: '0', nextRenewal: '2027-01-01' })).toHaveProperty('cost');
   expect(validateSubscription({ name: 'A', cost: '9.5', nextRenewal: '2027-01-01' })).toEqual({});
 });
+
+const renewingOn = (nextRenewal, savedDate) =>
+  validateSubscription({ name: 'A', cost: '9.5', nextRenewal }, savedDate, now);
+
+test('validateSubscription allows a renewal date up to 5 years ahead', () => {
+  expect(renewingOn('2031-12-11')).toEqual({});
+  expect(renewingOn('2031-12-12')).toEqual({
+    nextRenewal: 'Next renewal date must be within the next 5 years',
+  });
+});
+
+test('validateSubscription allows an unchanged saved date past the limit', () => {
+  expect(renewingOn('2032-06-01', '2032-06-01')).toEqual({});
+  expect(renewingOn('2032-06-02', '2032-06-01')).toHaveProperty('nextRenewal');
+});
